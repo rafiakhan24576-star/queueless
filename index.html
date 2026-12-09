@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Queueless Dashboard</title>
+<style>
+:root{--bg:#eef1f9;--card:#fff;--ink:#14213d;--mut:#6b7794;--line:#e4e8f2;--soft:#f3f5fc;--pri:#4f46e5;--ok:#10b981;--warn:#f59e0b;--bad:#ef4444;--sh:0 8px 24px rgba(30,27,75,.07)}
+body.dark{--bg:#0d1020;--card:#171b33;--ink:#eef0ff;--mut:#9aa3c7;--line:#262c4d;--soft:#1e2342;--sh:0 8px 24px rgba(0,0,0,.35)}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);transition:background .3s}
+header{background:linear-gradient(120deg,#1e1b4b,#4f46e5 55%,#9333ea);color:#fff;padding:16px 28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:5;box-shadow:0 4px 20px rgba(30,27,75,.3)}
+.logo{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:22px}
+header h1{margin:0;font-size:21px}header small{display:block;opacity:.8;font-size:12px;font-weight:400}
+.sp{flex:1}.live{display:flex;align-items:center;gap:7px;font-size:13px;background:rgba(255,255,255,.15);padding:7px 12px;border-radius:99px}
+.dot{width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 #34d399;animation:p 1.6s infinite}
+@keyframes p{70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+select,input{font:inherit;padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-width:0;outline:none}
+input:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(79,70,229,.18)}
+header select{border:0;color:#14213d;background:#fff}
+.hb{border:0;background:rgba(255,255,255,.18);color:#fff;padding:9px 13px;border-radius:12px;font-weight:600;text-decoration:none;font-size:13px;cursor:pointer}
+main{max-width:1180px;margin:24px auto 50px;padding:0 18px;display:grid;gap:20px}
+.card,.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh)}
+.card{padding:20px}.card h2{margin:0 0 14px;font-size:16px;display:flex;align-items:center;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.stat{padding:18px 20px;display:flex;gap:14px;align-items:center;transition:transform .2s}.stat:hover{transform:translateY(-3px)}
+.ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px}
+.stat span{color:var(--mut);font-size:13px}.stat b{display:block;font-size:28px;margin-top:2px}
+.board{background:linear-gradient(135deg,#0f1226,#1b1f4a);border-radius:20px;padding:20px 22px;color:#fff;box-shadow:var(--sh)}
+.board h2{margin:0 0 14px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#a5b4fc;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.tile{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 16px}
+.tile small{color:#a5b4fc;font-size:12px}.tile b{display:block;font-size:44px;font-weight:800;letter-spacing:2px;margin:2px 0;text-shadow:0 0 22px rgba(129,140,248,.8)}
+.tile b.none{color:#4b5280;text-shadow:none}.tile i{font-style:normal;color:#cbd5ff;font-size:14px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:820px){.cols{grid-template-columns:1fr}}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px;align-items:center}.row input[type=text],.row input:not([type]){flex:1;min-width:120px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 16px;font-weight:700;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;transition:transform .15s,filter .15s}
+button:hover{filter:brightness(1.1);transform:translateY(-1px)}button:active{transform:scale(.97)}
+button.g{background:var(--soft);color:var(--ink)}button.ok{background:var(--ok)}button.bad{background:var(--bad)}button.s{padding:7px 12px;font-size:13px}
+.ctr{border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:14px;padding:14px 16px;margin-bottom:12px;background:var(--soft)}
+.ctr.busy{border-left-color:var(--warn)}.ctr.closed{border-left-color:var(--bad);opacity:.75}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:10px}.top b{flex:1}
+.pill{font-size:12px;padding:4px 11px;border-radius:99px;font-weight:700}
+.pill.open{background:#d1fae5;color:#047857}.pill.busy{background:#fef3c7;color:#b45309}.pill.closed{background:#fee2e2;color:#b91c1c}
+.big{font-size:30px;font-weight:800;color:var(--pri);line-height:1}.nm{color:var(--mut);margin:3px 0 11px}
+.tk{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line);border-radius:14px;background:var(--soft);position:relative}
+.tk:before,.tk:after{content:"";position:absolute;left:92px;width:14px;height:7px;background:var(--card);border:1px solid var(--line)}
+.tk:before{top:-1px;border-radius:0 0 14px 14px;border-top:0}.tk:after{bottom:-1px;border-radius:14px 14px 0 0;border-bottom:0}
+.code{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-weight:800;padding:8px 0;border-radius:11px;width:70px;text-align:center;letter-spacing:.5px}
+.code.em{background:linear-gradient(135deg,#ef4444,#f97316)}
+.tk .n{flex:1;font-weight:600}.tk .n small{display:block;color:var(--mut);font-weight:400;margin-top:2px}
+.w{font-weight:800;color:var(--warn);background:rgba(245,158,11,.14);padding:5px 10px;border-radius:99px;font-size:13px;white-space:nowrap}
+.empty{color:var(--mut);text-align:center;padding:22px 0}
+label.c{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut);cursor:pointer}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#14213d;color:#fff;padding:13px 22px;border-radius:14px;opacity:0;transition:.3s;pointer-events:none;max-width:90%;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:9}
+#toast.on{opacity:1;transform:translateX(-50%)}#toast.err{background:var(--bad)}
+</style></head><body>
+<header><div class="logo">🎟️</div><div><h1>Queueless<small>Intelligent Queue Management</small></h1></div><div class="sp"></div>
+<div class="live"><span class="dot"></span>Live</div><select id="qsel"></select>
+<button class="hb" data-a="shownew">+ Queue</button><button class="hb" data-a="theme" title="Dark mode">🌓</button><a class="hb" href="/docs" target="_blank">API docs ↗</a></header>
+<main>
+<section class="card" id="newq" style="display:none"><h2>✨ Create a queue</h2>
+<div class="row"><input id="qn" placeholder="Queue name (e.g. Bank Cashier)"><input id="qp" placeholder="Prefix" value="A" style="max-width:90px"><input id="qm" type="number" min="1" value="5" title="Default minutes per customer" style="max-width:100px"><button data-a="newq">+ Create</button><button class="g" data-a="demo">⚡ Fill demo data</button></div></section>
+<div id="dash" style="display:none;gap:20px;grid-template-columns:1fr">
+<div class="stats" id="stats"></div>
+<section class="board"><h2>📺 Now serving</h2><div class="tiles" id="board"></div></section>
+<div class="cols">
+<section class="card"><h2>🪟 Counters</h2>
+<div class="row"><input id="cn" placeholder="New counter name"><button data-a="addc">+ Add</button></div><div id="ctrs"></div></section>
+<section class="card"><h2>🎫 Waiting line</h2>
+<div class="row"><input id="tn" placeholder="Customer name"><label class="c"><input type="checkbox" id="te"> 🚨 Emergency</label><button data-a="tok">Get token</button></div><div id="wait"></div></section>
+</div></div>
+</main><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);let qid=null;
+if(localStorage.getItem('dark')==='1')document.body.classList.add('dark');
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m,e){const t=$('#toast');t.textContent=m;t.className='on'+(e?' err':'');clearTimeout(t.h);t.h=setTimeout(()=>t.className='',2800)}
+async function api(p,m='GET',b){const r=await fetch(p,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});
+const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(typeof d.detail==='string'?d.detail:'Please check your input');return d}
+async function run(f){try{await f();await refresh()}catch(e){toast(e.message,1)}}
+async function loadQueues(sel){const qs=await api('/queues');const s=$('#qsel');
+s.innerHTML=qs.map(q=>`<option value="${q.id}">${esc(q.name)}</option>`).join('')||'<option>No queues yet</option>';
+if(qs.length){qid=sel||qid||qs[0].id;s.value=qid;$('#dash').style.display='grid';$('#newq').style.display='none'}else{$('#newq').style.display='block'}}
+async function refresh(){if(!qid)return;const d=await api(`/queues/${qid}/status`);
+const nx=(d.waiting_count*d.avg_service_minutes/Math.max(d.open_counters,1)).toFixed(1);
+$('#stats').innerHTML=[['⏳','Waiting now',d.waiting_count,'#fef3c7'],['🪟','Open counters',d.open_counters,'#d1fae5'],['⏱️','Avg min / customer',d.avg_service_minutes,'#e0e7ff'],['🔮','Wait if you join now','~'+nx+' min','#fce7f3']]
+.map(([i,a,b,c])=>`<div class="stat"><div class="ic" style="background:${c}">${i}</div><div><span>${a}</span><b>${b}</b></div></div>`).join('');
+$('#board').innerHTML=d.counters.map(c=>`<div class="tile"><small>${esc(c.name)}</small><b class="${c.serving?'':'none'}">${c.serving?esc(c.serving.token_code):'—'}</b><i>${c.serving?esc(c.serving.customer_name):c.status==='closed'?'Closed':'Free'}</i></div>`).join('')||'<i style="color:#a5b4fc">Add a counter to start</i>';
+$('#ctrs').innerHTML=d.counters.map(c=>{const st=c.status==='closed'?'closed':c.serving?'busy':'open';
+return `<div class="ctr ${st}"><div class="top"><b>${esc(c.name)}</b><span class="pill ${st}">${st==='busy'?'Serving':st==='open'?'Open':'Closed'}</span>
+<button class="g s" data-a="tog" data-id="${c.id}" data-s="${c.status==='open'?'closed':'open'}">${c.status==='open'?'Close':'Open'}</button></div>
+${c.serving?`<div class="big">${esc(c.serving.token_code)}</div><div class="nm">${esc(c.serving.customer_name)}</div>
+<button class="ok s" data-a="serve" data-id="${c.serving.id}">✓ Done</button> <button class="bad s" data-a="skip" data-id="${c.serving.id}">No-show</button>`
+:c.status==='open'?`<button data-a="next" data-id="${c.id}">Call next →</button>`:'<div class="nm">Counter closed</div>'}</div>`}).join('')||'<div class="empty">Add your first counter 👆</div>';
+$('#wait').innerHTML=d.waiting.map(t=>`<div class="tk"><span class="code ${t.priority?'em':''}">${esc(t.token_code)}</span>
+<div class="n">${esc(t.customer_name)}<small>${t.priority?'🚨 Emergency · ':''}Position ${t.position}</small></div>
+<span class="w">~${t.estimated_wait_minutes} min</span><button class="g s" data-a="cancel" data-id="${t.id}">✕</button></div>`).join('')||'<div class="empty">Nobody waiting 🎉</div>'}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+if(a==='theme'){document.body.classList.toggle('dark');localStorage.setItem('dark',document.body.classList.contains('dark')?'1':'0')}
+if(a==='shownew'){const n=$('#newq');n.style.display=n.style.display==='none'?'block':'none'}
+if(a==='newq')run(async()=>{const q=await api('/queues','POST',{name:$('#qn').value||'My Queue',prefix:$('#qp').value||'A',default_service_minutes:+$('#qm').value||5});await loadQueues(q.id);toast('Queue created ✅')});
+if(a==='demo')run(async()=>{const q=await api('/queues','POST',{name:'City Hospital OPD',prefix:'H',default_service_minutes:6});
+await api(`/queues/${q.id}/counters`,'POST',{name:'Counter 1'});await api(`/queues/${q.id}/counters`,'POST',{name:'Counter 2'});
+for(const [n,p] of [['Ali',0],['Sara',0],['Ahmed',0],['Fatima',1]])await api(`/queues/${q.id}/tokens`,'POST',{customer_name:n,priority:p});
+await loadQueues(q.id);toast('Demo data ready ✨')});
+if(a==='addc')run(async()=>{await api(`/queues/${qid}/counters`,'POST',{name:$('#cn').value||'Counter'});$('#cn').value=''});
+if(a==='tok')run(async()=>{const t=await api(`/queues/${qid}/tokens`,'POST',{customer_name:$('#tn').value||'Guest',priority:$('#te').checked?1:0});$('#tn').value='';$('#te').checked=false;toast(`Token ${t.token_code} · wait ~${t.estimated_wait_minutes} min`)});
+if(a==='next')run(async()=>{const t=await api(`/counters/${id}/call-next`,'POST');toast(`Now calling ${t.token_code}`)});
+if(a==='serve')run(()=>api(`/tokens/${id}/serve`,'POST'));if(a==='skip')run(()=>api(`/tokens/${id}/skip`,'POST'));
+if(a==='cancel')run(()=>api(`/tokens/${id}/cancel`,'POST'));if(a==='tog')run(()=>api(`/counters/${id}`,'PATCH',{status:b.dataset.s}))});
+$('#qsel').onchange=e=>{qid=+e.target.value;refresh()};
+(async()=>{try{await loadQueues();await refresh()}catch(e){toast(e.message,1)}setInterval(()=>refresh().catch(()=>{}),2000)})();
+</script></body></html>
