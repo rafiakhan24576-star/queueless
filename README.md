@@ -77,4 +77,5 @@ curl -X PATCH localhost:8000/counters/2 -H "Content-Type: application/json" -d '
 Priority (emergency) queue · Swagger docs (auto at `/docs`) · Unit tests (`test_queueless.py`)
 
 ## Team
-(Add your team name and members here)
+Team name: Great Minds
+Members: Rafia Khan, Iqra Rubab
